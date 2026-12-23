@@ -374,7 +374,7 @@ private fun checkEventPacket(buf: ByteBuffer) {
         if (bb.limit() < baseOffset + structSize) return
 
         bb.position(baseOffset)
-        bb.get()
+             bb.get()
         bb.get()
         bb.get()
         val frontBrakeBias = bb.get().toInt() and 0xFF
@@ -392,7 +392,6 @@ private fun checkEventPacket(buf: ByteBuffer) {
         val tyresAgeLaps = bb.get().toInt() and 0xFF
         val vehicleFiaFlags = bb.get().toInt()
         bb.float
-        bb.float
         val ersStoreEnergy = bb.float
         val ersDeployMode = bb.get().toInt() and 0xFF
         val ersHarvestedMGUK = bb.float
@@ -401,7 +400,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
 
         val ersPct = ((ersStoreEnergy / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
         val deployPct = ((ersDeployedThisLap / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
-        val harvestPct = (((ersHarvestedMGUK + ersHarvestedMGUH) / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
+        val harvestPct = (((ersHarvestedMGUK + ersHarvestedMGUH) / 2000000.0) * 100.0).coerceIn(0.0, 100.0)
+
 
         state.put("bbal", frontBrakeBias.toDouble())
         state.put("drsAllowed", if (drsAllowed == 1) 1 else 0)
