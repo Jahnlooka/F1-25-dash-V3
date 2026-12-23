@@ -951,7 +951,8 @@
 
     if (d.ersMode !== undefined) {
       updateErsDeployMode(d.ersMode);
-      if (lastErsMode !== null && lastErsMode !== d.ersMode && d.ersMode !== 3) {
+      if (lastErsMode !== null && lastErsMode !== d.ersMode && d.ersMode !== 3 && lastErsMode !== 3) {
+
         if (d.ersMode === 0) showFullscreenAlert('ERS DEPLOY', 'NONE', '#111111', '#cccccc', '#888888', false, 1000);
         else if (d.ersMode === 1) showFullscreenAlert('ERS DEPLOY', 'MED', '#001f09', '#00ff44', '#00ff44', false, 1000);
         else if (d.ersMode === 2) showFullscreenAlert('ERS DEPLOY', 'HOTLAP', '#001a24', '#00e5ff', '#00e5ff', false, 1000);
