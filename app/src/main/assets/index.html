@@ -702,9 +702,11 @@
     showStandyMenu();
   }
 
-  let popupTimer = null;
-  function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shouldBlink = false, durationMs = 1000) {
-    if (!liveMode && !demoActive) return;
+ let popupTimer = null;
+let sessionStartTime = 0;
+function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shouldBlink = false, durationMs = 1000) {
+  if ((!liveMode && !demoActive) || (Date.now() - sessionStartTime < 2500)) return;
+
 
     const popup = document.getElementById('fsPopup');
     const titleEl = document.getElementById('popupTitle');
@@ -1053,12 +1055,16 @@
   };
 
    let standbyTimeout = null;
-  function returnToStandby() {
+   function returnToStandby() {
     if (liveMode) {
       liveMode = false;
+      lastErsMode = null;
+      lastBbal = null;
+      lastDiff = null;
       showStandyMenu();
     }
   }
+
 
   window.updateTelemetry = function(d) {
     if (d.udpStatus !== undefined) {
@@ -1077,20 +1083,18 @@
       returnToStandby();
       return;
     }
-    if (d.connected && (d.speed !== undefined || d.rpm !== undefined || (d.lap !== undefined && d.lap > 0))) {
+      if (d.connected && (d.speed !== undefined || d.rpm !== undefined || (d.lap !== undefined && d.lap > 0))) {
       clearTimeout(standbyTimeout);
       standbyTimeout = setTimeout(returnToStandby, 3500);
       if (!liveMode) {
         liveMode = true;
+        sessionStartTime = Date.now();
         hideStandyMenu();
       }
       renderTelemetryData(d);
     }
   };
-
- 
 </script>
-
 
 </body>
 </html>
