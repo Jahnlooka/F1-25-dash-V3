@@ -391,16 +391,13 @@ private fun checkEventPacket(buf: ByteBuffer) {
         val visualTyreCompound = bb.get().toInt() and 0xFF
         val tyresAgeLaps = bb.get().toInt() and 0xFF
         val vehicleFiaFlags = bb.get().toInt()
-        bb.float
-        val ersStoreEnergy = bb.float
-        val ersDeployMode = bb.get().toInt() and 0xFF
-        val ersHarvestedMGUK = bb.float
-        val ersHarvestedMGUH = bb.float
-        val ersDeployedThisLap = bb.float
+       val storeJ = bb.getFloat(baseOffset + 33)
+val deployMode = bb.get(baseOffset + 37).toInt() and 0xFF
+val gainJ = bb.getFloat(baseOffset + 38) + bb.getFloat(baseOffset + 42)
+val spentJ = bb.getFloat(baseOffset + 46)
+val ersPct = ((storeJ / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
+val deployPct = ((spentJ / 4000000.0) * 100.0).coerceIn(0.0, 100.0); val harvestPct = ((gainJ / 2000000.0) * 100.0).coerceIn(0.0, 100.0)
 
-        val ersPct = ((ersStoreEnergy / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
-        val deployPct = ((ersDeployedThisLap / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
-        val harvestPct = (((ersHarvestedMGUK + ersHarvestedMGUH) / 2000000.0) * 100.0).coerceIn(0.0, 100.0)
 
 
         state.put("bbal", frontBrakeBias.toDouble())
@@ -409,7 +406,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
         state.put("tyreAge", tyresAgeLaps)
         state.put("flag", if (vehicleFiaFlags > 0) vehicleFiaFlags else 0)
         state.put("ersPct", ersPct)
-        state.put("ersMode", ersDeployMode)
+       state.put("ersMode", deployMode)
+
         state.put("deployPct", deployPct)
         state.put("harvestPct", harvestPct)
     }
