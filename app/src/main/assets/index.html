@@ -1051,6 +1051,14 @@
     if (el) el.textContent = ip + ' : ' + port;
   };
 
+   let standbyTimeout = null;
+  function returnToStandby() {
+    if (liveMode) {
+      liveMode = false;
+      showStandyMenu();
+    }
+  }
+
   window.updateTelemetry = function(d) {
     if (d.udpStatus !== undefined) {
       const st = document.getElementById('diagStatus');
@@ -1063,12 +1071,22 @@
       const pk = document.getElementById('diagPkt');
       if (pk) pk.textContent = d.pktCount + (d.lastPktId !== undefined ? ' (PKT #' + d.lastPktId + ')' : '');
     }
+    if (d.sessionEnded) {
+      clearTimeout(standbyTimeout);
+      returnToStandby();
+      return;
+    }
     if (d.connected && (d.speed !== undefined || d.rpm !== undefined || (d.lap !== undefined && d.lap > 0))) {
+      clearTimeout(standbyTimeout);
+      standbyTimeout = setTimeout(returnToStandby, 3500);
       if (!liveMode) {
         liveMode = true;
         hideStandyMenu();
       }
       renderTelemetryData(d);
+    }
+  };
+
     }
   };
 </script>
