@@ -75,13 +75,13 @@ private var pktCount: Long = 0
                 state.put("connected", true)
 
                 when (packetId) {
-                    1 -> parseSessionPacket(bb)
-                    2 -> parseLapDataPacket(bb, playerIdx)
-                    5 -> parseCarSetupPacket(bb, playerIdx)
-                    6 -> parseCarTelemetryPacket(bb, playerIdx)
-                    7 -> parseCarStatusPacket(bb, playerIdx)
-                    10 -> parseCarDamagePacket(bb, playerIdx)
-                }
+    1 -> parseSessionPacket(bb)
+    2 -> { state.put("sessionEnded", false); parseLapDataPacket(bb, playerIdx) }
+    3 -> checkEventPacket(bb)
+    6 -> { state.put("sessionEnded", false); parseCarTelemetryPacket(bb, playerIdx) }
+    5 -> parseCarSetupPacket(bb, playerIdx); 7 -> parseCarStatusPacket(bb, playerIdx); 10 -> parseCarDamagePacket(bb, playerIdx)
+}
+
 
                 val now = System.currentTimeMillis()
                 if (now - lastFrameSent >= 33 && state.length() > 0) {
@@ -98,6 +98,11 @@ state.put("lastPktId", packetId)
 
         }
     }
+private fun checkEventPacket(buf: ByteBuffer) {
+    if (buf.limit() < 33) return
+    val tag = String(byteArrayOf(buf.get(), buf.get(), buf.get(), buf.get()))
+    if (tag == "SEND") { resetSessionRecords(); state.put("sessionEnded", true) }
+}
 
     private fun resetSessionRecords() {
         bestLapMs = Long.MAX_VALUE
