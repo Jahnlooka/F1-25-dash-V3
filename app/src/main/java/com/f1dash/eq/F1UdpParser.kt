@@ -27,6 +27,10 @@ class F1UdpParser(
     private var hasBestTrace = false
     private var lastLapNumber = -1
     private var lastTrackId = -1
+    private var currentPacketFormat = 2025
+private var rewindTriggered = false
+private var prevDistanceIdx = - 1
+
 private var pktCount: Long = 0
 
     private var pbS1Ms: Long = Long.MAX_VALUE
@@ -71,7 +75,10 @@ private var pktCount: Long = 0
                 val playerIdx = bb.get().toInt() and 0xFF
                 bb.get()
 
-                if (playerIdx >= 22) continue
+              currentPacketFormat = packetFormat
+val maxCars = if (packetFormat >= 2026) 24 else 22
+if (playerIdx >= maxCars) continue
+
                 state.put("connected", true)
 
                 when (packetId) {
@@ -98,16 +105,25 @@ state.put("lastPktId", packetId)
 
         }
     }
-private fun checkEventPacket(buf: ByteBuffer) {
-    if (buf.limit() < 33) return
-    val tag = String(byteArrayOf(buf.get(), buf.get(), buf.get(), buf.get()))
-    if (tag == "SEND") { resetSessionRecords(); state.put("sessionEnded", true) }
-}
+    private fun checkEventPacket(buf: ByteBuffer) {
+        if (buf.limit() < 33) return
+        val tag = String(byteArrayOf(buf.get(), buf.get(), buf.get(), buf.get()))
+        if (tag == "SEND") {
+            resetSessionRecords()
+            state.put("sessionEnded", true)
+        } else if (tag == "FLBK") {
+            rewindTriggered = true
+        }
+    }
+
 
     private fun resetSessionRecords() {
         bestLapMs = Long.MAX_VALUE
         hasBestTrace = false
         lastLapNumber = -1
+
+            prevDistanceIdx = -1
+
         currentLapTrace.fill(-1L)
         bestLapTrace.fill(-1L)
         pbS1Ms = Long.MAX_VALUE
@@ -149,7 +165,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
         val safetyCarStatus = bb.get().toInt() and 0xFF
         bb.get()
         bb.get()
-        bb.position(bb.position() + 512)
+               bb.position(bb.position() + 512 + (if (currentPacketFormat >= 2026) 173 else 0))
+
 
         bb.get()
         bb.get()
@@ -171,7 +188,9 @@ private fun checkEventPacket(buf: ByteBuffer) {
     private fun parseLapDataPacket(bb: ByteBuffer, playerIdx: Int) {
         val structSize = 57
 
-        for (i in 0 until 22) {
+                val maxCars = if (currentPacketFormat >= 2026) 24 else 22
+        for (i in 0 until maxCars) {
+
             val offset = 29 + (i * structSize)
             if (bb.limit() >= offset + 14) {
                 val otherLastLap = bb.getInt(offset).toLong() and 0xFFFFFFFFL
@@ -230,7 +249,14 @@ private fun checkEventPacket(buf: ByteBuffer) {
 
         if (!lapDistance.isNaN() && !lapDistance.isInfinite()) {
             val meterIdx = lapDistance.toInt()
-            if (meterIdx in 0 until maxTrackMeters && currLapMs > 0) {
+                        if (meterIdx in 0 until maxTrackMeters) {
+                if (rewindTriggered || (prevDistanceIdx > 0 && meterIdx < prevDistanceIdx - 5)) {
+                    for (m in meterIdx until maxTrackMeters) currentLapTrace[m] = -1L
+                    rewindTriggered = false
+                }
+                prevDistanceIdx = meterIdx
+
+                            
                 if (currentLapInvalid == 0) {
                     currentLapTrace[meterIdx] = currLapMs
                 }
@@ -257,7 +283,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
         val s3Color = getSectorColor(s3TotalMs, pbS3Ms, sessionBestS3Ms)
 
         if (lastLapMs > 0) state.put("lastLap", formatLapTime(lastLapMs))
-        if (currLapMs > 0) state.put("currLap", formatLapTime(currLapMs))
+                if (currLapMs >= 0) state.put("currLap", formatLapTime(currLapMs))
+
 
         state.put("pos", carPos)
         state.put("lap", currentLapNum)
@@ -268,7 +295,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
         state.put("gapAhead", gapAheadSec)
 
         var gapBehindSec = 0.0
-        for (i in 0 until 22) {
+               for (i in 0 until maxCars) {
+
             val offset = 29 + (i * structSize)
             if (bb.limit() >= offset + 35) {
                 val pos = bb.get(offset + 32).toInt() and 0xFF
@@ -325,7 +353,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
     }
 
     private fun parseCarTelemetryPacket(bb: ByteBuffer, playerIdx: Int) {
-        val structSize = 60
+                val structSize = if (currentPacketFormat >= 2026) 59 else 60
+
         val baseOffset = 29 + (playerIdx * structSize)
         if (bb.limit() < baseOffset + structSize) return
 
@@ -368,7 +397,8 @@ private fun checkEventPacket(buf: ByteBuffer) {
     }
 
     private fun parseCarStatusPacket(bb: ByteBuffer, playerIdx: Int) {
-        val structSize = 55
+                val structSize = if (currentPacketFormat >= 2026) 59 else 55
+
         val baseOffset = 29 + (playerIdx * structSize)
         if (bb.limit() < baseOffset + structSize) return
 
