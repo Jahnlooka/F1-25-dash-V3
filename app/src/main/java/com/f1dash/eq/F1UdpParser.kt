@@ -420,10 +420,11 @@ state.put("lastPktId", packetId)
         val visualTyreCompound = bb.get().toInt() and 0xFF
         val tyresAgeLaps = bb.get().toInt() and 0xFF
         val vehicleFiaFlags = bb.get().toInt()
-       val storeJ = bb.getFloat(baseOffset + 33)
-val deployMode = bb.get(baseOffset + 37).toInt() and 0xFF
-val gainJ = bb.getFloat(baseOffset + 38) + bb.getFloat(baseOffset + 42)
-val spentJ = bb.getFloat(baseOffset + 46)
+      val storeJ = bb.getFloat(baseOffset + 37)
+val deployMode = bb.get(baseOffset + 41).toInt() and 0xFF
+val gainJ = bb.getFloat(baseOffset + 42) + bb.getFloat(baseOffset + 46)
+val spentJ = bb.getFloat(baseOffset + 50)
+
 val ersPct = ((storeJ / 4000000.0) * 100.0).coerceIn(0.0, 100.0)
 val deployPct = ((spentJ / 4000000.0) * 100.0).coerceIn(0.0, 100.0); val harvestPct = ((gainJ / 2000000.0) * 100.0).coerceIn(0.0, 100.0)
 
