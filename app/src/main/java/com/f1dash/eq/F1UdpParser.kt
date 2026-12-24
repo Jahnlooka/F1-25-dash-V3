@@ -437,6 +437,7 @@ val deployPct = ((spentJ / 4000000.0) * 100.0).coerceIn(0.0, 100.0); val harvest
         state.put("flag", if (vehicleFiaFlags > 0) vehicleFiaFlags else 0)
         state.put("ersPct", ersPct)
        state.put("ersMode", deployMode)
+lastFrameSent = 0L
 
         state.put("deployPct", deployPct)
         state.put("harvestPct", harvestPct)
