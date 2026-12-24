@@ -872,6 +872,10 @@ function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shou
   let lastSc = 0;
 
  let gearHoldTimer = null;
+   let ersForcedZero = false;
+  let lapChangedAt = 0;
+  let prevLapNum = -1;
+
 
   function renderTelemetryData(d) {
     if (d.gear !== undefined) {
@@ -960,15 +964,21 @@ function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shou
       lastDiff = d.diff;
     }
 
-    if (d.ersMode !== undefined) {
-      updateErsDeployMode(d.ersMode);
-      if (lastErsMode !== null && lastErsMode !== d.ersMode && d.ersMode !== 3 && lastErsMode !== 3) {
+       if (d.lap !== undefined && d.lap !== prevLapNum) {
+      prevLapNum = d.lap;
+      lapChangedAt = Date.now();
+    }
 
-        if (d.ersMode === 0) showFullscreenAlert('ERS DEPLOY', 'NONE', '#111111', '#cccccc', '#888888', false, 1000);
-        else if (d.ersMode === 1) showFullscreenAlert('ERS DEPLOY', 'MED', '#001f09', '#00ff44', '#00ff44', false, 1000);
-        else if (d.ersMode === 2) showFullscreenAlert('ERS DEPLOY', 'HOTLAP', '#001a24', '#00e5ff', '#00e5ff', false, 1000);
+    if (d.ersMode !== undefined) {
+      const autoZero = (d.ersMode === 0) && ((d.ersPct || 0) <= 2 || (d.deployPct || 0) >= 98);
+      const autoRestore = ersForcedZero && (d.ersMode > 0) && (Date.now() - lapChangedAt < 2500);
+      if (!autoZero) updateErsDeployMode(d.ersMode);
+      if (lastErsMode !== null && lastErsMode !== d.ersMode && !autoZero && !autoRestore && d.ersMode !== 3 && lastErsMode !== 3) {
+        const cfg = { 0: ['NONE', '#111111', '#cccccc', '#888888'], 1: ['MED', '#001f09', '#00ff44', '#00ff44'], 2: ['HOTLAP', '#001a24', '#00e5ff', '#00e5ff'] }[d.ersMode];
+        if (cfg) showFullscreenAlert('ERS DEPLOY', cfg[0], cfg[1], cfg[2], cfg[3], false, 1000);
       }
-      lastErsMode = d.ersMode;
+      ersForcedZero = autoZero;
+      if (!autoZero) lastErsMode = d.ersMode;
     }
 
     if (d.pit !== undefined) {
