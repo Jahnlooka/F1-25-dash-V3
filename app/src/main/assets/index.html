@@ -351,7 +351,7 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    width: 72px;
+    width: 96px;
     height: 82px;
     background: #0d0d0d;
     border: 3px solid #3a3a3a;
@@ -364,7 +364,7 @@
   }
 
   .sugg-badge.active { border-color: #ffe600; background: #1f1a00; box-shadow: 0 0 12px rgba(255, 230, 0, 0.5); }
-  .sugg-val { font-size: 68px; font-weight: 900; color: #555555; line-height: 1; }
+  .sugg-val { font-size: 52px; font-weight: 900; color: #555555; line-height: 1; }
   .sugg-badge.active .sugg-val { color: #ffe600; }
 
   .delta-live-box {
@@ -871,6 +871,8 @@ function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shou
   let lastPit = 0;
   let lastSc = 0;
 
+ let gearHoldTimer = null;
+
   function renderTelemetryData(d) {
     if (d.gear !== undefined) {
       const gStr = formatGear(d.gear);
@@ -878,17 +880,24 @@ function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shou
       document.getElementById('scGear').textContent = gStr;
     }
 
-    if (d.suggGear !== undefined) {
-      const badge = document.getElementById('suggBadge');
-      const val = document.getElementById('suggVal');
+        if (d.suggGear !== undefined && d.gear !== undefined) {
+      const boxEl = document.getElementById('suggBadge');
+      const numEl = document.getElementById('suggVal');
       if (d.suggGear > 0 && d.suggGear !== d.gear) {
-        val.textContent = d.suggGear;
-        badge.classList.add('active');
-      } else {
-        val.textContent = '-';
-        badge.classList.remove('active');
+        clearTimeout(gearHoldTimer);
+        gearHoldTimer = null;
+        const arrow = d.suggGear < d.gear ? '▼' : '▲';
+        numEl.textContent = d.suggGear + arrow;
+        boxEl.classList.add('active');
+      } else if (!gearHoldTimer && boxEl.classList.contains('active')) {
+        gearHoldTimer = setTimeout(() => {
+          numEl.textContent = '-';
+          boxEl.classList.remove('active');
+          gearHoldTimer = null;
+        }, 500);
       }
     }
+
 
     if (d.speed !== undefined) {
       const spd = Math.round(d.speed);
