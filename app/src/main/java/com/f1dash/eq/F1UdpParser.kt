@@ -351,8 +351,7 @@ private fun checkEventPacket(buf: ByteBuffer) {
         val flInner = bb.get().toInt() and 0xFF
         val frInner = bb.get().toInt() and 0xFF
 
-        val suggGearOffset = 29 + (22 * structSize) + 2
-        val suggGear = if (bb.limit() > suggGearOffset) bb.get(suggGearOffset).toInt() else 0
+        val suggGear = if (bb.limit() >= 1352) bb.get(bb.limit() - 1).toInt() else 0
 
         state.put("speed", speed)
         state.put("gear", gear)
