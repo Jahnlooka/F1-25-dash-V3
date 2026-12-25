@@ -351,8 +351,8 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    width: 96px;
-    height: 82px;
+    width: 68px;
+    height: 58px;
     background: #0d0d0d;
     border: 3px solid #3a3a3a;
     border-radius: 8px;
@@ -364,8 +364,12 @@
   }
 
   .sugg-badge.active { border-color: #ffe600; background: #1f1a00; box-shadow: 0 0 12px rgba(255, 230, 0, 0.5); }
-  .sugg-val { font-size: 52px; font-weight: 900; color: #555555; line-height: 1; }
-  .sugg-badge.active .sugg-val { color: #ffe600; }
+  .sugg-val { font-size: 36px; font-weight: 900; color: #555555; line-height: 1; }
+  .sugg-badge.down { border-color: #ff2a2a; background: #260505; }
+.sugg-badge.down .sugg-val { color: #ff2a2a; }
+.sugg-badge.up { border-color: #00e640; background: #05260d; }
+.sugg-badge.up .sugg-val { color: #00e640; }
+
 
   .delta-live-box {
     padding: 3px 16px;
@@ -890,13 +894,15 @@ function showFullscreenAlert(title, value, bgColor, textColor, borderColor, shou
       if (d.suggGear > 0 && d.suggGear !== d.gear) {
         clearTimeout(gearHoldTimer);
         gearHoldTimer = null;
-        const arrow = d.suggGear < d.gear ? '▼' : '▲';
-        numEl.textContent = d.suggGear + arrow;
-        boxEl.classList.add('active');
-      } else if (!gearHoldTimer && boxEl.classList.contains('active')) {
-        gearHoldTimer = setTimeout(() => {
-          numEl.textContent = '-';
-          boxEl.classList.remove('active');
+           const isDown = d.suggGear < d.gear;
+      numEl.innerHTML = d.suggGear + '<span style="font-size:20px">' + (isDown ? '▼' : '▲') + '</span>';
+      boxEl.classList.remove('active', 'down', 'up');
+      boxEl.classList.add(isDown ? 'down' : 'up');
+    } else if (!gearHoldTimer && (boxEl.classList.contains('down') || boxEl.classList.contains('up'))) {
+      gearHoldTimer = setTimeout(() => {
+        numEl.textContent = '-';
+        boxEl.classList.remove('down', 'up');
+
           gearHoldTimer = null;
         }, 500);
       }
